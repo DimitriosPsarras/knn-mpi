@@ -1,10 +1,10 @@
-#ifndef KNN_PART1_H
-#define KNN_PART1_H
+#ifndef KNN_H
+#define KNN_H
 
 #include <mpi.h>
 #include <stdint.h>
 
-enum { KNN_K = 10 };
+enum { KNN_K = 10, QUERY_TILE = 64, CANDIDATE_TILE = 256};
 
 typedef struct {
     const double *points;  /* count consecutive points, dimension doubles each */
@@ -16,6 +16,31 @@ typedef struct {
     int64_t *indices;
     double *distances;
 } KnnResult;
+
+/* 
+ * Internal lists store squared distances until they are exported. 
+ * The TopK struct is used to store the best K neighbors for each point.
+ * It changes on each comparison and is merged across ranks in Part 2 and 3.
+ */
+typedef struct {
+    int64_t indices[KNN_K];
+    double distances[KNN_K];
+} TopK;
+
+typedef struct {
+    const PointBlock *block;
+    const double *norms;
+    TopK *best;
+} ScoredBlock;
+
+typedef enum {
+    KNN_QUERY_ONLY,     /* Update just the first block. */
+    KNN_BOTH_BLOCKS,    /* Update both blocks for every cross-block pair. */
+    KNN_SELF_TRIANGLE   /* Use both endpoints of each pair i < j in one block. */
+} KnnComparison;
+
+int knn_ring(const PointBlock *local, int dimension, KnnResult *result,
+               MPI_Comm comm, int symmetric);
 
 /*
  * Collective on comm. Use a communicator dedicated to this calculation or
@@ -36,6 +61,10 @@ int knn_part1(const PointBlock *local, int dimension, KnnResult *result,
 /* Same output contract as Part 1. Nonempty blocks are ordered by rank
  * and cover global indices 0 through n-1. */
 int knn_part2(const PointBlock *local, int dimension, KnnResult *result,
+              MPI_Comm comm);
+
+/* Same partition and output contract as Part 2. */
+int knn_part3(const PointBlock *local, int dimension, KnnResult *result,
               MPI_Comm comm);
 
 #endif
