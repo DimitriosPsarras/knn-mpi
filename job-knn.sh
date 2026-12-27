@@ -19,4 +19,5 @@ run_base="$run_dir/$SLURM_JOB_ID"
 # Forward the dataset, part and optional AEM to the executable.
 srun --ntasks="$SLURM_NTASKS" --cpus-per-task="$SLURM_CPUS_PER_TASK" \
     ./knn "$@" -o "${run_base}.mat" |
-    awk -v serial="$KNN_PART1_SERIAL" '{ print $0 "," serial }' > "${run_base}.csv"
+    awk -F, -v OFS=, -v serial="$KNN_PART1_SERIAL" \
+        '{ print $1, $2, $3, $4, $5, $6, $7, serial, $8, $9 }' > "${run_base}.csv"

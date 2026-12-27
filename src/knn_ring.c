@@ -139,7 +139,7 @@ int knn_ring(const PointBlock *local, int dimension, KnnResult *result,
         return MPI_ERR_ARG;
     }
 
-    size_t tile_count = QUERY_TILE * CANDIDATE_TILE;
+    size_t tile_count = KNN_PRODUCT_COUNT;
     size_t buffer_capacity = processes > 1 ? (size_t)max_count * values_per_point : 0;
     uint64_t work_count = (uint64_t)local->count + tile_count + 2 * (uint64_t)buffer_capacity;
     double *work = work_count <= SIZE_MAX / sizeof(*work)

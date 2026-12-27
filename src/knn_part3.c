@@ -118,7 +118,7 @@ int knn_part3(const PointBlock *local, int dimension, KnnResult *result,
     size_t payload_capacity = (size_t)capacity * values_per_point;
     size_t local_capacity = local->count ? (size_t)local->count : 1;
     double *norms = malloc(local_capacity * sizeof(*norms));
-    double *products = malloc(QUERY_TILE * CANDIDATE_TILE * sizeof(*products));
+    double *products = malloc(KNN_PRODUCT_COUNT * sizeof(*products));
     TopK *local_best = malloc(local_capacity * sizeof(*local_best));
     TransitBlock buffers[3] = {0};
     no_memory = !norms || !products || !local_best;

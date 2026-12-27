@@ -171,7 +171,7 @@ static void usage(FILE *stream, const char *program)
             "Named datasets are read from %s.\n"
             "The default run is mnist, Part 1. Outputs go to $SCRATCH if set.\n"
             "Set MPIR_CVAR_ASYNC_PROGRESS to 0 or 1 before launching.\n"
-            "Timing CSV fields: job,step,data,part,p,thread,total\n",
+            "Timing CSV fields: job,step,data,part,p,thread,total,query_tile,candidate_tile\n",
             program, program, data_directory);
 }
 
@@ -344,6 +344,7 @@ static void print_timing(const Options *options, int processes, int thread, doub
 {
     const char *job = getenv("SLURM_JOB_ID");
     const char *step = getenv("SLURM_STEP_ID");
-    printf("%s,%s,%s,%d,%d,%d,%.6f\n", job ? job : "", step ? step : "",
-           options->dataset, options->part, processes, thread, total);
+    printf("%s,%s,%s,%d,%d,%d,%.6f,%d,%d\n", job ? job : "", step ? step : "",
+           options->dataset, options->part, processes, thread, total,
+           (int)QUERY_TILE, (int)CANDIDATE_TILE);
 }

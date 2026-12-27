@@ -1,10 +1,23 @@
 #ifndef KNN_H
 #define KNN_H
 
+#include <limits.h>
 #include <mpi.h>
 #include <stdint.h>
 
-enum { KNN_K = 10, QUERY_TILE = 64, CANDIDATE_TILE = 256};
+#ifndef QUERY_TILE
+#define QUERY_TILE 64
+#endif
+
+#ifndef CANDIDATE_TILE
+#define CANDIDATE_TILE 256
+#endif
+
+#if QUERY_TILE < 1 || QUERY_TILE > INT_MAX || CANDIDATE_TILE < 1 || CANDIDATE_TILE > INT_MAX
+#error "QUERY_TILE and CANDIDATE_TILE must be positive integers within INT_MAX"
+#endif
+
+enum { KNN_K = 10 };
 
 typedef struct {
     const double *points;  /* count consecutive points, dimension doubles each */

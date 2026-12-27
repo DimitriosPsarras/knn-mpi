@@ -1,5 +1,16 @@
 # kNN implementation
 
+## Build-time tile sizes
+
+`make` uses `QUERY_TILE=64` and `CANDIDATE_TILE=256` by default. Override either
+size on the command line before submitting a job.
+
+```bash
+make QUERY_TILE=128 CANDIDATE_TILE=512
+```
+
+Changing a size or returning to plain `make` rebuilds `knn` as needed.
+
 ## Command line
 
 ```bash
@@ -16,8 +27,12 @@ defaults to `output.mat`. Both defaults use the current directory if
 `$SCRATCH` is unset. Use `-o` to choose another output path.
 
 Each successful run prints one CSV row with the fields
-`job,step,data,part,p,thread,total`, as described in the assignment's
-[measurement instructions](README.md#measuring-and-showing-that-you-did).
+`job,step,data,part,p,thread,total,query_tile,candidate_tile`. The first seven
+fields follow the assignment's
+[measurement instructions](README.md#measuring-and-showing-that-you-did), and
+the last two report the sizes compiled into the executable. `job-knn.sh` adds
+`serial` before the tile fields, so its CSV order is
+`job,step,data,part,p,thread,total,serial,query_tile,candidate_tile`.
 
 ## Part 1 overlap measurement
 

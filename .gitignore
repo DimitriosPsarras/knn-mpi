@@ -1,4 +1,5 @@
 starter/readdata
+/.knn-build-flags
 *.o
 *.out
 *.mat
