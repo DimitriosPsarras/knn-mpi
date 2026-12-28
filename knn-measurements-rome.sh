@@ -36,6 +36,22 @@ run_measurement() {
     mv -- "$output.csv.tmp" "$output.csv"
 }
 
+stage_sweep() {
+    local source=$1 run_dir=$2
+    python3 - "$source" <<'PY'
+import csv
+import sys
+
+with open(sys.argv[1], newline="") as file:
+    header = next(csv.reader(file), [])
+required = "job step data part p thread total serial query_tile candidate_tile status".split()
+if not set(required).issubset(header):
+    sys.exit("SWEEP_CSV must be the knn_sweep_runs.csv measurement manifest with its header.")
+PY
+    cp -- "$source" "$run_dir/sweep.csv.tmp"
+    mv -- "$run_dir/sweep.csv.tmp" "$run_dir/sweep.csv"
+}
+
 collect() {
     local run_dir=$1 timing_status=0 accounting_status=0
     python3 - "$run_dir" <<'PY' || timing_status=$?
@@ -68,16 +84,18 @@ with (run / "times.csv.tmp").open("w", newline="") as file:
 
     seen.add(tuple(gist[:2]))
     writer.writerow([*gist, "required", "2"])
-    with (run / "sweep.csv").open(newline="") as sweep:
-        for record in csv.DictReader(sweep):
-            if record["status"] not in {"completed", "recorded"} or not record["total"]:
-                continue
-            row = [record[field] for field in fields]
-            key = tuple(row[:2])
-            if key in seen:
-                continue
-            seen.add(key)
-            writer.writerow([*row, "sweep", record.get("requested_cpus_per_task", "")])
+    sweep_path = run / "sweep.csv"
+    if sweep_path.is_file():
+        with sweep_path.open(newline="") as sweep:
+            for record in csv.DictReader(sweep):
+                if record["status"] not in {"completed", "recorded"} or not record["total"]:
+                    continue
+                row = [record[field] for field in fields]
+                key = tuple(row[:2])
+                if key in seen:
+                    continue
+                seen.add(key)
+                writer.writerow([*row, "sweep", record.get("requested_cpus_per_task", "")])
 
 os.replace(run / "times.csv.tmp", run / "times.csv")
 print(f"Timings: {run / 'times.csv'}")
@@ -110,22 +128,25 @@ case ${1:-} in
         exit
         ;;
     --collect)
-        if [[ $# != 2 ]]; then
-            printf 'Usage: bash %s --collect RUN_DIR\n' "$0" >&2
+        if [[ $# -lt 2 || $# -gt 3 || ! -r $2/jobs.csv ]]; then
+            printf 'Usage: bash %s --collect RUN_DIR [SWEEP_CSV]\n' "$0" >&2
             exit 2
+        fi
+        if [[ $# == 3 ]]; then
+            stage_sweep "$3" "$2"
         fi
         collect "$2"
         exit
         ;;
 esac
 
-if [[ $# != 3 || ! $1 =~ ^[0-9]+$ || ! $2 =~ ^[0-9]+$ || ! -r $3 ]]; then
-    printf 'Usage from the repo root: bash %s AEM GIST_JOB_ID SWEEP_CSV\n' "$0" >&2
+if [[ $# -lt 2 || $# -gt 3 || ! $1 =~ ^[0-9]+$ || ! $2 =~ ^[0-9]+$ ]]; then
+    printf 'Usage from the repo root: bash %s AEM GIST_JOB_ID [SWEEP_CSV]\n' "$0" >&2
     exit 2
 fi
 aem=$1
 gist_job=$2
-sweep_csv=$3
+sweep_csv=${3:-}
 repo_dir=$PWD
 if [[ ! -f Makefile || ! -f src/main.c ]]; then
     printf 'Run this script from the root of knn-mpi.\n' >&2
@@ -148,19 +169,11 @@ fi
 
 run_dir=$(mktemp -d "$SCRATCH/knn-measurements.XXXXXXXX")
 printf 'Results directory: %s\n' "$run_dir"
-cp -- "$sweep_csv" "$run_dir/sweep.csv"
+if [[ -n $sweep_csv ]]; then
+    stage_sweep "$sweep_csv" "$run_dir"
+fi
 cp -- "$gist_csv" "$run_dir/gist1m.csv"
 printf '%s\n' "$gist_job" > "$run_dir/gist-job-id"
-python3 - "$run_dir/sweep.csv" <<'PY'
-import csv
-import sys
-
-with open(sys.argv[1], newline="") as file:
-    header = next(csv.reader(file), [])
-required = "job step data part p thread total serial query_tile candidate_tile status".split()
-if not set(required).issubset(header):
-    sys.exit("SWEEP_CSV must be the knn_sweep_runs.csv measurement manifest with its header.")
-PY
 make -B CPPFLAGS="${CPPFLAGS:-} -DQUERY_TILE=512 -DCANDIDATE_TILE=128"
 cp -- ./knn "$run_dir/knn"
 cp -- "$0" "$run_dir/worker.sh"
