@@ -1,0 +1,14 @@
+job,step,data,part,p,thread,total,serial,query_tile,candidate_tile,note
+2837077,0,gist1m,3,64,1,611.920624,0,,,Baseline with the original 64x256 source defaults
+2837103,0,gist1m,3,64,1,542.464447,0,128,256,Increasing the query tile to 128 reduced GIST1M runtime
+2837168,0,gist1m,3,64,1,519.252294,0,256,256,Increasing the query tile to 256 reduced GIST1M runtime further
+2837259,0,gist1m,3,64,1,557.166243,0,256,512,Increasing the candidate tile to 512 was slower than 256x256
+2837274,0,gist1m,3,64,1,504.617561,0,512,128,Selected tile with the lowest observed GIST1M runtime at 64 ranks
+2837279,0,gist1m,3,64,1,512.618987,0,1024,128,Increasing the query tile to 1024 was slower than 512x128
+2837309,0,gist1m,3,64,1,548.974295,0,1024,64,Reducing the candidate tile to 64 was slower than 1024x128
+2837321,0,mnist,3,64,1,2.295616,0,512,128,Measured the selected tile on MNIST
+2837322,0,sift1m,3,64,1,104.726127,0,512,128,Measured the selected tile on SIFT1M
+2839301,0,mnist,3,64,1,2.383348,0,1024,128,1024x128 had a higher observed MNIST runtime than 512x128
+2839309,0,mnist,3,64,1,2.443162,0,2048,1024,2048x1024 had a higher observed MNIST runtime than 512x128
+2839312,0,mnist,3,64,1,2.700903,0,32,128,32x128 had a higher observed MNIST runtime than 512x128
+2839314,0,mnist,3,64,1,2.514890,0,64,256,64x256 had a higher observed MNIST runtime than 512x128

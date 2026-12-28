@@ -2,7 +2,9 @@ starter/readdata
 /.knn-build-flags
 *.o
 *.out
-*.mat
 
+knn-smoke.mat
+knn-test-1000.mat
+
+diagnostics
 src/knn_12_old.c
-ai
